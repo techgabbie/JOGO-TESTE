@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎮 Jogo da Velha - JavaScript</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .container {
+            text-align: center;
+            background: rgba(255,255,255,0.95);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+            max-width: 400px;
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 2.5em;
+        }
+        
+        .tabuleiro {
+            display: grid;
+            grid-template-columns: repeat(3, 100px);
+            grid-gap: 10px;
+            margin: 30px auto;
+            justify-content: center;
+        }
+        
+        .celula {
+            width: 100px;
+            height: 100px;
+            background: #f8f9fa;
+            border: 3px solid #dee2e6;
+            border-radius: 15px;
+            font-size: 2.5em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+        }
+        
+        .celula:hover {
+            background: #e9ecef;
+            transform: scale(1.05);
+        }
+        
+        .celula.x {
+            color: #dc3545;
+            font-size: 3em;
+        }
+        
+        .celula.o {
+            color: #007bff;
+            font-size: 3em;
+        }
+        
+        .celula.vencedora {
+            background: #28a745 !important;
+            color: white;
+            animation: pulse 0.6s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+        
+        .info {
+            font-size: 1.3em;
+            margin: 20px 0;
+            color: #495057;
+            min-height: 40px;
+        }
+        
+        .btn {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.2em;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 10px;
+        }
+        
+        .btn:hover {
+            background: #0056b3;
+            transform: translateY(-2px);
+        }
+        
+        .vitoria {
+            font-size: 2em !important;
+            color: #28a745 !important;
+            animation: bounce 0.6s infinite;
+        }
+        
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-10px); }
+            60% { transform: translateY(-5px); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎮 Jogo da Velha</h1>
+        
+        <div class="info" id="info">Clique nas células para jogar!</div>
+        
+        <div class="tabuleiro" id="tabuleiro"></div>
+        
+        <button class="btn" onclick="novoJogo()">🔄 Novo Jogo</button>
+        <br>
+        <div style="margin-top: 20px; font-size: 0.9em; color: #666;">
+            Jogador X: <span id="pontosX">0</span> | Jogador O: <span id="pontosO">0</span>
+        </div>
+    </div>
+
+    <script>
+        let tabuleiro = ['', '', '', '', '', '', '', '', ''];
+        let jogadorAtual = 'X';
+        let jogoAtivo = true;
+        let pontosX = 0, pontosO = 0;
+
+        const combinacoesVitoria = [
+            [0,1,2], [3,4,5], [6,7,8], // linhas
+            [0,3,6], [1,4,7], [2,5,8], // colunas
+            [0,4,8], [2,4,6] // diagonais
+        ];
+
+        function criarTabuleiro() {
+            const tabuleiroEl = document.getElementById('tabuleiro');
+            tabuleiroEl.innerHTML = '';
+            
+            tabuleiro.forEach((celula, index) => {
+                const celulaEl = document.createElement('div');
+                celulaEl.classList.add('celula');
+                celulaEl.textContent = celula;
+                celulaEl.onclick = () => fazerJogada(index);
+                tabuleiroEl.appendChild(celulaEl);
+            });
+        }
+
+        function fazerJogada(posicao) {
+            if (tabuleiro[posicao] !== '' || !jogoAtivo) return;
+
+            tabuleiro[posicao] = jogadorAtual;
+            criarTabuleiro();
+
+            if (verificarVitoria()) {
+                document.getElementById('info').textContent = `🎉 Jogador ${jogadorAtual} VENCEU! 🎉`;
+                document.getElementById('info').classList.add('vitoria');
+                destacarVitoria();
+                jogoAtivo = false;
+                
+                if (jogadorAtual === 'X') pontosX++;
+                else pontosO++;
+                
+                atualizarPontos();
+                return;
+            }
+
+            if (tabuleiro.every(celula => celula !== '')) {
+                document.getElementById('info').textContent = '🤝 EMPATE! 🤝';
+                jogoAtivo = false;
+                return;
+            }
+
+            jogadorAtual = jogadorAtual === 'X' ? 'O' : 'X';
+            document.getElementById('info').textContent = `Vez do jogador ${jogadorAtual}`;
+        }
+
+        function verificarVitoria() {
+            return combinacoesVitoria.some(combinacao => {
+                const [a, b, c] = combinacao;
+                return tabuleiro[a] && tabuleiro[a] === tabuleiro[b] && tabuleiro[a] === tabuleiro[c];
+            });
+        }
+
+        function destacarVitoria() {
+            const vencedor = jogadorAtual;
+            combinacoesVitoria.forEach(combinacao => {
+                const [a, b, c] = combinacao;
+                if (tabuleiro[a] === vencedor && tabuleiro[a] === tabuleiro[b] && tabuleiro[a] === tabuleiro[c]) {
+                    document.querySelectorAll('.celula')[a].classList.add('vencedora');
+                    document.querySelectorAll('.celula')[b].classList.add('vencedora');
+                    document.querySelectorAll('.celula')[c].classList.add('vencedora');
+                }
+            });
+        }
+
+        function novoJogo() {
+            tabuleiro = ['', '', '', '', '', '', '', '', ''];
+            jogadorAtual = 'X';
+            jogoAtivo = true;
+            document.getElementById('info').classList.remove('vitoria');
+            document.getElementById('info').textContent = 'Clique nas células para jogar!';
+            criarTabuleiro();
+        }
+
+        function atualizarPontos() {
+            document.getElementById('pontosX').textContent = pontosX;
+            document.getElementById('pontosO').textContent = pontosO;
+        }
+
+        // Inicializar jogo
+        criarTabuleiro();
+        atualizarPontos();
+    </script>
+</body>
+</html>
